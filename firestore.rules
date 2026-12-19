@@ -1,0 +1,134 @@
+rules_version = '2';
+
+// =====================================================================
+//  YUMI. · Firestore Rules
+//  Copy SEMUA isi file ini ke Firebase Console > Firestore Database > Rules > Publish.
+//  WAJIB: ganti email di adminEmails() biar sama persis kaya ADMIN_EMAILS di firebase.js
+// =====================================================================
+service cloud.firestore {
+  match /databases/{database}/documents {
+
+    // ---- GANTI DI SINI ----
+    function adminEmails() {
+      return ['rifakelihu@gmail.com'];
+    }
+    // ------------------------
+
+    function signedIn() { return request.auth != null; }
+    function myEmail() { return request.auth.token.email.lower(); }
+    function isMainAdmin() {
+      return signedIn() && request.auth.token.email_verified == true && myEmail() in adminEmails();
+    }
+    function userDoc(uid) { return /databases/$(database)/documents/users/$(uid); }
+    function isAdmin() {
+      return isMainAdmin()
+        || (signedIn() && exists(userDoc(request.auth.uid)) && get(userDoc(request.auth.uid)).data.role == 'admin');
+    }
+    function notBlocked() {
+      return exists(userDoc(request.auth.uid)) && get(userDoc(request.auth.uid)).data.blocked != true;
+    }
+    function str(v, n) { return v is string && v.size() <= n; }
+
+    // ---------- users/{uid} ----------
+    // Email cuma kebaca sama pemilik akun & admin. User lain GAK bisa baca dokumen orang.
+    function roleOk(r) { return r is string && r.matches('^[a-z0-9_-]{1,20}$') && r != 'owner'; }
+    // Akses admin selain owner, diatur owner di settings/perms
+    function permsDoc() { return /databases/$(database)/documents/settings/perms; }
+    function can(k) { return isMainAdmin() || (isAdmin() && exists(permsDoc()) && get(permsDoc()).data.get(k, false) == true); }
+    function changed() { return request.resource.data.diff(resource.data).affectedKeys(); }
+    function limitOk(v) { return v == null || (v is int && v >= -1 && v <= 100000); }
+    match /users/{uid} {
+      allow read: if signedIn() && (request.auth.uid == uid || isAdmin());
+
+      // dibuat otomatis pas login pertama. Role "admin" cuma boleh kalau emailnya ada di adminEmails()
+      allow create: if signedIn() && request.auth.uid == uid
+        && request.resource.data.keys().hasOnly(['email', 'displayName', 'photoURL', 'role', 'blocked', 'deviceIds', 'createdAt', 'lastLoginAt'])
+        && request.resource.data.email == request.auth.token.email
+        && str(request.resource.data.displayName, 100) && str(request.resource.data.photoURL, 2000)
+        && request.resource.data.blocked == false
+        && (!('deviceIds' in request.resource.data) || (request.resource.data.deviceIds is list && request.resource.data.deviceIds.size() <= 20))
+        && request.resource.data.createdAt == request.time
+        && (request.resource.data.role == 'user' || (request.resource.data.role == 'admin' && isMainAdmin()));
+
+      // user sendiri: nama, foto, username, perangkat, IP terakhir, jam login. GAK BISA ganti role / limit / blokir.
+      // username baru wajib udah dicatat di usernames/{username} atas nama dia (dicek pakai getAfter)
+      allow update: if signedIn() && (
+        (request.auth.uid == uid
+          && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['displayName', 'photoURL', 'lastLoginAt', 'username', 'deviceIds', 'lastIp'])
+          && str(request.resource.data.displayName, 100) && str(request.resource.data.photoURL, 2000)
+          && (!('deviceIds' in request.resource.data) || (request.resource.data.deviceIds is list && request.resource.data.deviceIds.size() <= 20))
+          && (!('lastIp' in request.resource.data) || str(request.resource.data.lastIp, 64))
+          && (!request.resource.data.diff(resource.data).affectedKeys().hasAny(['username'])
+              || request.resource.data.username == ''
+              || (request.resource.data.username is string && request.resource.data.username.matches('^[a-z0-9_.]{3,20}$')
+                  && getAfter(/databases/$(database)/documents/usernames/$(request.resource.data.username)).data.uid == uid)))
+        || (request.auth.uid == uid && isMainAdmin()
+          && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['role'])
+          && request.resource.data.role == 'admin')
+        || (isAdmin() && request.auth.uid != uid
+          && changed().hasOnly(['role', 'blocked', 'dailyLimit'])
+          && roleOk(request.resource.data.role)
+          && request.resource.data.blocked is bool
+          && limitOk(request.resource.data.get('dailyLimit', null))
+          && !(resource.data.email.lower() in adminEmails())
+          && (isMainAdmin() || (resource.data.role != 'admin' && request.resource.data.role != 'admin'))
+          && (!changed().hasAny(['role']) || can('role'))
+          && (!changed().hasAny(['blocked']) || can('block'))
+          && (!changed().hasAny(['dailyLimit']) || can('limit')))
+      );
+
+      // admin bisa hapus user lain (bukan dirinya sendiri, bukan owner)
+      allow delete: if can('delete') && request.auth.uid != uid && !(resource.data.email.lower() in adminEmails())
+        && (isMainAdmin() || resource.data.role != 'admin');
+    }
+
+    // ---------- usernames/{name} -> { uid } (biar username unik) ----------
+    // Isinya cuma uid, gak ada email. Boleh dicek semua orang biar tau udah kepake atau belum.
+    match /usernames/{name} {
+      allow get: if true;
+      allow list: if isAdmin();
+      allow create: if signedIn() && name.matches('^[a-z0-9_.]{3,20}$')
+        && request.resource.data.keys().hasOnly(['uid']) && request.resource.data.uid == request.auth.uid;
+      allow delete: if signedIn() && (resource.data.uid == request.auth.uid || isAdmin());
+      allow update: if false;
+    }
+
+    // ---------- logs/{id} (riwayat download) ----------
+    match /logs/{id} {
+      // user cuma bisa BIKIN log atas nama dirinya sendiri, dan cuma kalau gak diblokir
+      allow create: if signedIn() && notBlocked()
+        && request.resource.data.keys().hasOnly(['uid', 'email', 'platform', 'url', 'title', 'provider', 'createdAt'])
+        && request.resource.data.uid == request.auth.uid
+        && request.resource.data.email == request.auth.token.email
+        && str(request.resource.data.platform, 30) && str(request.resource.data.url, 2000)
+        && str(request.resource.data.title, 300) && str(request.resource.data.provider, 60)
+        && request.resource.data.createdAt == request.time;
+      // gak ada yang bisa baca log orang lain kecuali admin. Log gak bisa diedit.
+      allow read, delete: if can('logs');
+      allow update: if false;
+    }
+
+    // ---------- settings/{doc} (catatan setting lengkap) ----------
+    match /settings/perms {
+      allow read: if isAdmin();
+      allow write: if isMainAdmin();
+    }
+    match /settings/{doc} {
+      allow read: if isAdmin();
+      allow write: if doc != 'perms' && can('settings');
+    }
+
+    // ---------- public/site (salinan setting yang dibaca web & server) ----------
+    // Harus bisa dibaca semua orang, kalau gak web gak tau TikTok lagi on/off.
+    // Isinya gak rahasia (nama web, on/off platform, pengumuman). Nulis tetap cuma admin.
+    match /public/{doc} {
+      allow read: if true;
+      allow write: if can('settings');
+    }
+
+    // Semua collection lain: tutup total
+    match /{path=**} {
+      allow read, write: if false;
+    }
+  }
+}

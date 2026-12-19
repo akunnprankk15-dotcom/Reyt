@@ -1,0 +1,20 @@
+# Deploy ke Netlify: tinggal connect repo / drag folder, gak perlu VPS.
+[build]
+  publish = "public"
+  command = "echo 'no build needed'"
+
+[functions]
+  directory = "netlify/functions"
+  node_bundler = "esbuild"
+  # btch-downloader dipanggil lewat require() di dalam try, jadi bundler gak ikut ngebawa. Masukin manual:
+  included_files = ["node_modules/btch-downloader/package.json", "node_modules/btch-downloader/dist/**", "node_modules/btch-http/package.json", "node_modules/btch-http/dist/**"]
+  external_node_modules = ["btch-downloader"]
+
+[build.environment]
+  SKIP_YTDLP = "1"
+  NODE_VERSION = "20"
+
+[[headers]]
+  for = "/sw.js"
+  [headers.values]
+    Cache-Control = "no-cache"

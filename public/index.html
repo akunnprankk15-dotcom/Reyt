@@ -1,0 +1,333 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+<title>YUZI✦ Media Downloader · TikTok, YouTube, Instagram & lainnya</title>
+<meta name="description" content="Tempel link TikTok, YouTube, Instagram, Facebook, X, Pinterest, Threads, Spotify, CapCut, MediaFire atau Google Drive. Pilih kualitas, file langsung tersimpan." />
+<meta name="theme-color" content="#FFD400" />
+<meta property="og:title" content="YUZI✦ Media Downloader" />
+<meta property="og:description" content="Tempel link, pilih kualitas, simpan." />
+<meta property="og:image" content="icons/icon-512.png" />
+<link rel="manifest" href="manifest.json" />
+<link rel="icon" href="icons/icon-192.png" />
+<link rel="apple-touch-icon" href="icons/icon-192.png" />
+<link rel="preconnect" href="https://fonts.googleapis.com" />
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+<link href="https://fonts.googleapis.com/css2?family=Archivo+Black&family=Space+Grotesk:wght@400;500;700&family=Space+Mono:wght@400;700&display=swap" rel="stylesheet" />
+<link rel="stylesheet" href="style.css" />
+<script>try{if(localStorage.getItem('yumi_theme')==='dark')document.documentElement.classList.add('dark')}catch(e){}</script>
+</head>
+<body>
+<a class="skip" href="#urlInput">Langsung ke kolom link</a>
+
+<!-- ============ OVERLAYS ============ -->
+<div class="screen" id="maintenanceScreen" hidden>
+  <div class="screen-box">
+    <span class="label">// STATUS</span>
+    <h2>Lagi dibenerin.</h2>
+    <p>Web lagi maintenance sebentar. Balik lagi nanti ya, Boss.</p>
+    <button class="btn btn-paper btn-sm" id="ownerLoginBtn" type="button">LOGIN OWNER</button>
+    <span class="sign" data-creator></span>
+  </div>
+</div>
+
+<div class="screen" id="offlineScreen" hidden>
+  <div class="screen-box">
+    <span class="label">// KONEKSI</span>
+    <h2>Lu lagi offline.</h2>
+    <p>Riwayat masih bisa dibuka, tapi buat proses link butuh internet.</p>
+    <button class="btn btn-ink" data-close-offline>OKE</button>
+  </div>
+</div>
+
+<div class="modal" id="modal" hidden role="dialog" aria-modal="true" aria-labelledby="modalTitle">
+  <div class="modal-box">
+    <div class="modal-icon" id="modalIcon">!</div>
+    <h2 id="modalTitle">Info</h2>
+    <p id="modalMsg"></p>
+    <div class="modal-actions" id="modalActions"></div>
+  </div>
+</div>
+
+<div class="sheet" id="playerSheet" hidden>
+  <div class="sheet-box">
+    <div class="sheet-head"><span class="label">// PRATINJAU</span><button class="icon-btn" data-close-player aria-label="Tutup">✕</button></div>
+    <div class="player-wrap" id="playerWrap"></div>
+  </div>
+</div>
+
+<div class="toasts" id="toasts" aria-live="polite"></div>
+
+<!-- ============ TOP ============ -->
+<div class="ticker" aria-hidden="true">
+  <div class="ticker-track" id="tickerTrack"></div>
+</div>
+
+<header class="topbar">
+  <a class="brand" href="./" aria-label="YUZI✦ beranda">
+    <span class="brand-mark">YUZI✦</span>
+    <span class="brand-sub">media<br/>downloader</span>
+  </a>
+  <div class="topbar-right">
+    <button class="status-chip" id="apiStatus" title="Status server">
+      <i class="dot"></i><span>CEK SERVER</span>
+    </button>
+    <button class="status-chip music-chip hidden" id="musicBtn" title="Musik" aria-pressed="false"><b>♪ OFF</b></button>
+    <button class="coin" id="coinPill" title="Koin">
+      <span class="coin-face">¢</span><b id="coinCount">0</b>
+    </button>
+  </div>
+</header>
+
+<main id="app">
+
+<!-- ================= HOME ================= -->
+<section class="page active" id="page-home" data-title="Beranda">
+
+  <div class="announce hidden" id="announce"><b>INFO</b><p id="announceText"></p></div>
+
+  <div class="install hidden" id="installBanner">
+    <img src="icons/icon-192.png" alt="" width="44" height="44" />
+    <div><b>Pasang YUZI✦ di HP</b><span>Buka langsung dari layar utama, kayak aplikasi.</span></div>
+    <button class="btn btn-ink btn-sm" id="installBtn">PASANG</button>
+    <button class="icon-btn" id="installClose" aria-label="Tutup">✕</button>
+  </div>
+
+  <div class="hero">
+    <span class="label">// HALO, <span id="helloName">BOSS</span></span>
+    <h1>Tempel link.<br/><mark>Ambil</mark> filenya.</h1>
+    <p class="hero-sub">TikTok tanpa watermark, YouTube sampai 1080p, Reels, sampai file MediaFire. Satu kolom buat semua.</p>
+  </div>
+
+  <form class="dropzone" id="urlForm" autocomplete="off" novalidate>
+    <label class="label" for="urlInput">// LINK</label>
+    <div class="field" id="field">
+      <span class="field-tag" id="platformTag">AUTO</span>
+      <input id="urlInput" name="url" type="text" autocapitalize="off" spellcheck="false" inputmode="url" enterkeyhint="go"
+             placeholder="Tempel link atau teks share di sini" aria-describedby="fieldHint" />
+      <button type="button" class="field-x hidden" id="clearBtn" aria-label="Hapus">✕</button>
+    </div>
+    <div class="field-actions">
+      <button type="button" class="btn btn-paper" id="pasteBtn">TEMPEL</button>
+      <button type="submit" class="btn btn-yellow btn-grow" id="goBtn"><span>PROSES</span><i class="arr">→</i></button>
+    </div>
+    <p class="hint" id="fieldHint">Teks share panjang juga boleh, linknya diambil otomatis. Tekan <kbd>/</kbd> buat fokus.</p>
+  </form>
+
+  <!-- state: loading -->
+  <div class="loader hidden" id="loader" aria-live="polite">
+    <div class="loader-bar"><i></i></div>
+    <div class="loader-text"><span id="loaderText">Nyari file di sumbernya…</span><span class="mono" id="loaderTime">0.0s</span></div>
+  </div>
+
+  <!-- state: error -->
+  <div class="errbox hidden" id="errBox">
+    <b>GAGAL.</b>
+    <p id="errText"></p>
+    <details id="errDetails" class="hidden"><summary>Detail teknis</summary><pre id="errPre"></pre></details>
+    <div class="row"><button class="btn btn-ink btn-sm" id="retryBtn">COBA LAGI</button><button class="btn btn-paper btn-sm" data-report>LAPOR KE CREATOR</button></div>
+  </div>
+
+  <!-- state: result -->
+  <article class="result hidden" id="result">
+    <div class="result-media">
+      <div class="thumb" id="resThumb"></div>
+      <span class="sticker" id="resPlatform">-</span>
+    </div>
+    <div class="result-body">
+      <h2 id="resTitle">-</h2>
+      <div class="meta" id="resMeta"></div>
+      <div class="formats" id="resFormats"></div>
+      <div class="result-foot">
+        <button class="btn btn-paper btn-sm" id="copySourceBtn">SALIN LINK ASLI</button>
+        <button class="btn btn-paper btn-sm" id="shareBtn">BAGIKAN</button>
+        <button class="btn btn-paper btn-sm" id="newBtn">LINK BARU</button>
+      </div>
+    </div>
+  </article>
+
+  <div class="grid-2">
+    <div class="card card-pink">
+      <div class="card-head"><span class="label">// HARI INI</span><span class="mono" id="clock">--:--</span></div>
+      <div class="stats">
+        <div><b id="statToday">0</b><span>UNDUH</span></div>
+        <div><b id="statLeft">0</b><span>SISA LIMIT</span></div>
+        <div><b id="statTotal">0</b><span>TOTAL</span></div>
+      </div>
+      <button class="btn btn-ink btn-block" id="checkinBtn"><span>CHECK-IN +3 KOIN</span></button>
+    </div>
+    <div class="card card-blue">
+      <div class="card-head"><span class="label">// TERAKHIR</span><button class="link-btn" data-goto="history">SEMUA →</button></div>
+      <div id="lastBody" class="last"></div>
+      <p class="quote" id="dailyQuote"></p>
+    </div>
+  </div>
+
+  <a class="card home-tools" href="#tools" data-goto="tools">
+    <div><span class="label">// BARU</span><b>Fitur tambahan</b><span>Stiker brat, AI chat, hapus background, QR, dan lainnya.</span></div>
+    <span class="btn btn-ink btn-sm">BUKA →</span>
+  </a>
+
+  <div class="section-head">
+    <h3>Bisa dari mana aja?</h3>
+    <span class="mono">TAP BUAT CONTOH FORMAT LINK</span>
+  </div>
+  <div class="platforms" id="platformGrid"></div>
+
+  <div class="section-head"><h3>Tiga langkah.</h3></div>
+  <ol class="steps">
+    <li><b>01</b><h4>Salin link</h4><p>Dari tombol Share di aplikasinya, pilih Salin Link.</p></li>
+    <li><b>02</b><h4>Tempel & proses</h4><p>Platform dikenali sendiri. Gak perlu milih menu.</p></li>
+    <li><b>03</b><h4>Pilih & simpan</h4><p>Pilih resolusi atau audio. File masuk folder Download.</p></li>
+  </ol>
+
+  <div class="section-head"><h3>Yang sering ditanya.</h3></div>
+  <div class="faq">
+    <details><summary>Kenapa link unduhnya kedaluwarsa?</summary><p>Link file dari TikTok, YouTube dan kawan-kawan cuma hidup sebentar. Kalau gagal, proses ulang linknya lalu langsung unduh.</p></details>
+    <details><summary>YouTube atau Instagram gagal terus?</summary><p>Dua platform ini sering ngeblok server. Admin bisa pasang cookies di backend biar tembus. Coba lagi beberapa menit lagi, atau lapor ke creator.</p></details>
+    <details><summary>Bisa konten privat?</summary><p>Enggak. Cuma konten publik. Akun privat, grup tertutup, dan konten yang wajib login gak bisa diproses.</p></details>
+    <details><summary>File gw ke mana?</summary><p>Folder Download di browser. Di HP biasanya kebuka lewat aplikasi Files atau Galeri.</p></details>
+    <details><summary>Boleh download apa aja?</summary><p>Unduh konten punya lu sendiri atau yang lu punya izin. Hak cipta tetap milik pembuatnya. YUZI✦ gak berafiliasi sama platform mana pun.</p></details>
+  </div>
+
+  <footer class="credit">
+    <img src="icons/avatar.jpg" alt="" width="56" height="56" id="devPhoto" class="credit-photo" />
+    <div><span class="label">// DIBUAT OLEH</span><b data-creator></b></div>
+    <div class="credit-links">
+      <a class="btn btn-paper btn-sm" id="tiktokLink" target="_blank" rel="noopener">TIKTOK</a>
+      <a class="btn btn-paper btn-sm" id="waLink" target="_blank" rel="noopener">WHATSAPP</a>
+    </div>
+  </footer>
+</section>
+
+<!-- ================= BATCH ================= -->
+<section class="page" id="page-batch" data-title="Antrian">
+  <div class="page-head">
+    <span class="label">// ANTRIAN</span>
+    <h1>Banyak link<br/>sekaligus.</h1>
+    <p class="hero-sub">Satu link per baris, maksimal <b id="batchMax">5</b>. Tiap link diproses berurutan, lalu file kualitas terbaiknya langsung diunduh.</p>
+  </div>
+  <div class="card">
+    <label class="label" for="batchText">// DAFTAR LINK</label>
+    <textarea id="batchText" rows="6" placeholder="https://vt.tiktok.com/...&#10;https://youtu.be/...&#10;https://www.instagram.com/reel/..."></textarea>
+    <div class="batch-opts">
+      <label class="radio"><input type="radio" name="bpref" value="video" checked /><span>VIDEO TERBAIK</span></label>
+      <label class="radio"><input type="radio" name="bpref" value="audio" /><span>AUDIO AJA</span></label>
+    </div>
+    <div class="row"><span class="mono" id="batchCount">0 LINK</span><button class="btn btn-yellow" id="batchStart">MULAI ANTRIAN</button></div>
+  </div>
+  <div class="queue" id="queue"></div>
+</section>
+
+<!-- ================= HISTORY ================= -->
+<section class="page" id="page-history" data-title="Riwayat">
+  <div class="page-head">
+    <span class="label">// RIWAYAT</span>
+    <h1>Yang udah<br/>lu ambil.</h1>
+    <p class="hero-sub">Disimpan di HP lu aja, gak dikirim ke server mana pun.</p>
+  </div>
+  <div class="toolbar">
+    <input id="histSearch" type="search" placeholder="Cari judul…" />
+    <div class="tabs" role="tablist">
+      <button class="tab-pill active" data-hist="all">SEMUA</button>
+      <button class="tab-pill" data-hist="fav">FAVORIT</button>
+    </div>
+  </div>
+  <div class="chips" id="histPlatforms"></div>
+  <div class="hist" id="histList"></div>
+</section>
+
+<!-- ================= PROFILE ================= -->
+<section class="page page-tools" id="page-tools" data-title="Fitur">
+  <iframe id="toolsFrame" title="Fitur tambahan" loading="lazy"></iframe>
+</section>
+
+<section class="page" id="page-profile" data-title="Profil">
+  <div class="page-head">
+    <span class="label">// PROFIL</span>
+    <h1>Punya lu.</h1>
+  </div>
+
+  <div class="card profile">
+    <div class="avatar" id="avatarBox">
+      <img id="avatarImg" src="icons/avatar.jpg" alt="Foto profil" />
+      <span class="vip hidden" id="vipBadge">VIP</span>
+    </div>
+    <div class="profile-body">
+      <span class="label" id="accountLabel">// MODE TAMU</span>
+      <h2 id="profileName">Boss</h2>
+      <p class="mono profile-user hidden" id="profileUser"></p>
+      <p class="mono email-line"><span id="profileEmail">Data disimpan di perangkat ini.</span> <button class="link-btn hidden" id="emailToggle" type="button">LIHAT</button></p>
+      <div class="row wrap">
+        <button class="btn btn-ink btn-sm" id="loginBtn"><span class="g">G</span> LOGIN GOOGLE</button>
+        <button class="btn btn-paper btn-sm hidden" id="logoutBtn">KELUAR</button>
+        <button class="btn btn-pink btn-sm hidden" id="adminBtn">ADMIN PANEL →</button>
+      </div>
+      <p class="hint" id="loginHint"></p>
+    </div>
+  </div>
+
+  <div class="card premium-card hidden" id="premiumCard">
+    <span class="label">// PREMIUM</span>
+    <h3 id="premTitle">Upgrade ke Premium</h3>
+    <p class="prem-price mono" id="premPrice"></p>
+    <ul class="prem-perks" id="premPerks"></ul>
+    <button class="btn btn-ink" id="premBuy">BELI LEWAT WHATSAPP →</button>
+    <p class="hint" id="premHint">Bayarnya langsung ke dev lewat chat. Abis bayar, akun lu di-upgrade manual.</p>
+  </div>
+
+  <div class="card">
+    <label class="label" for="nameInput" id="nameLabel">// NAMA PANGGILAN</label>
+    <div class="row"><input id="nameInput" type="text" maxlength="40" placeholder="Boss" /><button class="btn btn-yellow" id="saveNameBtn">SIMPAN</button></div>
+    <div class="row hidden" id="usernameRow"><span class="at-prefix">@</span><input id="usernameInput" type="text" maxlength="20" placeholder="username" autocapitalize="none" autocomplete="off" spellcheck="false" /></div>
+    <p class="hint hidden" id="usernameHint">Username 3-20 karakter: huruf kecil, angka, titik, _. Email lu gak pernah ditampilin ke user lain.</p>
+    <div class="row"><button class="btn btn-paper btn-sm" id="photoBtn">GANTI FOTO</button><input type="file" id="photoInput" accept="image/*" hidden /></div>
+  </div>
+
+  <div class="card">
+    <span class="label">// PENGATURAN</span>
+    <div class="setting"><div><b>Mode gelap</b><span>Hitam pekat, garis krem.</span></div><button class="switch" id="swDark" role="switch" aria-checked="false"><i></i></button></div>
+    <div class="setting"><div><b>Proses otomatis saat tempel</b><span>Begitu link ditempel, langsung diproses.</span></div><button class="switch" id="swAuto" role="switch" aria-checked="true"><i></i></button></div>
+    <div class="setting"><div><b>Bunyi klik</b><span>Bunyi "tik" kecil tiap tombol ditekan.</span></div><button class="switch" id="swSound" role="switch" aria-checked="false"><i></i></button></div>
+    <div class="setting"><div><b>Kualitas default</b><span>Dipakai antrian & tombol "unduh terbaik".</span></div>
+      <select id="selQuality"><option value="best">Tertinggi</option><option value="720">Maks 720p</option><option value="480">Maks 480p (hemat kuota)</option></select></div>
+  </div>
+
+  <div class="card">
+    <span class="label">// DATA</span>
+    <div class="row wrap">
+      <button class="btn btn-paper btn-sm" id="exportBtn">EKSPOR RIWAYAT</button>
+      <button class="btn btn-paper btn-sm" id="importBtn">IMPOR</button><input type="file" id="importInput" accept="application/json" hidden />
+      <button class="btn btn-red btn-sm" id="wipeBtn">HAPUS SEMUA</button>
+    </div>
+    <p class="hint mono" id="storageInfo"></p>
+  </div>
+
+  <div class="card">
+    <span class="label">// BANTUAN</span>
+    <div class="row wrap">
+      <button class="btn btn-paper btn-sm" data-report>LAPOR ERROR</button>
+      <button class="btn btn-paper btn-sm" id="checkServerBtn">CEK SERVER</button>
+    </div>
+    <p class="hint mono" id="serverInfo"></p>
+  </div>
+  <p class="version mono">YUZI✦ v<span id="ver"></span> · dibuat oleh <span data-creator></span></p>
+</section>
+
+</main>
+
+<nav class="dock" aria-label="Navigasi">
+  <button class="dock-btn active" data-goto="home"><i>◉</i><span>BERANDA</span></button>
+  <button class="dock-btn" data-goto="batch"><i>≡</i><span>ANTRIAN</span></button>
+  <button class="dock-btn dock-main" data-goto="home" data-focus><i>↓</i><span>UNDUH</span></button>
+  <button class="dock-btn" data-goto="history"><i>▤</i><span>RIWAYAT</span></button>
+  <button class="dock-btn" data-goto="tools"><i>✦</i><span>FITUR</span></button>
+  <button class="dock-btn" data-goto="profile"><i>☺</i><span>PROFIL</span></button>
+</nav>
+
+<script src="config.js"></script>
+<script type="module" src="firebase.js"></script>
+<script src="script.js" defer></script>
+</body>
+</html>

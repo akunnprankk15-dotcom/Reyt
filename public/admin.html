@@ -1,0 +1,209 @@
+<!doctype html>
+<html lang="id">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+<title>Admin Panel · YUZI✦</title>
+<meta name="robots" content="noindex, nofollow" />
+<meta name="theme-color" content="#FF7AB6" />
+<link rel="icon" href="icons/icon-192.png" />
+<link rel="preconnect" href="https://fonts.googleapis.com" />
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+<link href="https://fonts.googleapis.com/css2?family=Archivo+Black&family=Space+Grotesk:wght@400;500;700&family=Space+Mono:wght@400;700&display=swap" rel="stylesheet" />
+<link rel="stylesheet" href="style.css" />
+<script>try{if(localStorage.getItem('yumi_theme')==='dark')document.documentElement.classList.add('dark')}catch(e){}</script>
+</head>
+<body class="admin-body">
+
+<!-- Layar kunci: nutupin halaman sampai role admin kebukti dari Firestore -->
+<div class="screen" id="lockScreen">
+  <div class="screen-box">
+    <span class="label">// AKSES</span>
+    <h2 id="lockTitle">Ngecek akses…</h2>
+    <p id="lockMsg">Bentar, lagi mastiin akun lu admin.</p>
+    <a class="btn btn-ink hidden" id="lockBack" href="index.html">BALIK KE WEB</a>
+  </div>
+</div>
+
+<div class="modal" id="modal" hidden role="dialog" aria-modal="true" aria-labelledby="modalTitle">
+  <div class="modal-box">
+    <div class="modal-icon" id="modalIcon">!</div>
+    <h2 id="modalTitle">Info</h2>
+    <p id="modalMsg"></p>
+    <div class="modal-actions" id="modalActions"></div>
+  </div>
+</div>
+<div class="toasts" id="toasts" aria-live="polite"></div>
+
+<header class="topbar">
+  <a class="brand" href="index.html" aria-label="Balik ke web">
+    <span class="brand-mark" id="brandName">YUZI✦</span>
+    <span class="brand-sub">admin<br/>panel</span>
+  </a>
+  <div class="topbar-right">
+    <span class="sticker admin-sticker">ADMIN</span>
+    <button class="btn btn-paper btn-sm" id="logoutBtn">KELUAR</button>
+  </div>
+</header>
+
+<main id="adminApp" class="admin-main" hidden>
+  <div class="page-head">
+    <span class="label" id="whoami">// ADMIN</span>
+    <h1>Ruang kendali.</h1>
+  </div>
+
+  <nav class="tabs admin-tabs" aria-label="Menu admin">
+    <button class="tab-pill active" data-tab="dash">DASHBOARD</button>
+    <button class="tab-pill" data-tab="users">USER</button>
+    <button class="tab-pill" data-tab="multi">MULTI</button>
+    <button class="tab-pill" data-tab="logs">LOG</button>
+    <button class="tab-pill" data-tab="settings">SETTING</button>
+  </nav>
+
+  <!-- ===== DASHBOARD ===== -->
+  <section class="admin-tab" id="tab-dash">
+    <div class="stats admin-stats">
+      <div><b id="stUsers">–</b><span>TOTAL USER</span></div>
+      <div><b id="stToday">–</b><span>DL HARI INI</span></div>
+      <div><b id="stAll">–</b><span>DL SEMUA</span></div>
+    </div>
+    <div class="row wrap">
+      <span class="chip" id="stBlocked">– DIBLOKIR</span>
+      <span class="chip" id="stAdmins">– ADMIN</span>
+      <button class="btn btn-paper btn-sm" id="refreshDash">MUAT ULANG</button>
+    </div>
+    <div class="card">
+      <span class="label">// 5 DOWNLOAD TERAKHIR</span>
+      <div class="adm-list" id="recentLogs"><p class="hint">Memuat…</p></div>
+    </div>
+  </section>
+
+  <!-- ===== USER ===== -->
+  <section class="admin-tab hidden" id="tab-users">
+    <div class="card">
+      <label class="label" for="userSearch">// CARI EMAIL</label>
+      <input id="userSearch" type="search" placeholder="contoh: budi@gmail.com" autocomplete="off" />
+      <div class="chips" id="userFilter">
+        <button class="chip active" data-f="all">SEMUA</button>
+        <button class="chip" data-f="admin">ADMIN</button>
+        <button class="chip" data-f="user">USER</button>
+        <button class="chip" data-f="blocked">DIBLOKIR</button>
+      </div>
+      <p class="hint mono" id="userCount"></p>
+    </div>
+    <div class="adm-list" id="userList"></div>
+  </section>
+
+  <!-- ===== MULTI-AKUN ===== -->
+  <section class="admin-tab hidden" id="tab-multi">
+    <div class="card">
+      <span class="label">// 1 ORANG BANYAK AKUN</span>
+      <p class="hint">Dicek dari ID perangkat (HP/browser yang dipakai login) dan IP terakhir pas download. IP bisa sama kalau satu WiFi/kos, jadi yang paling kuat itu yang <b>1 HP</b>.</p>
+      <p class="hint mono" id="multiCount"></p>
+      <button class="btn btn-paper btn-sm" id="refreshMulti">MUAT ULANG</button>
+    </div>
+    <div class="adm-list" id="multiList"></div>
+  </section>
+
+  <!-- ===== LOG ===== -->
+  <section class="admin-tab hidden" id="tab-logs">
+    <div class="card">
+      <label class="label" for="logSearch">// SARING (EMAIL / JUDUL / PLATFORM)</label>
+      <input id="logSearch" type="search" placeholder="ketik buat nyaring log yang udah kemuat" autocomplete="off" />
+      <p class="hint mono" id="logCount"></p>
+    </div>
+    <div class="adm-list" id="logList"></div>
+    <button class="btn btn-paper btn-block" id="moreLogs">MUAT LAGI</button>
+  </section>
+
+  <!-- ===== SETTING ===== -->
+  <section class="admin-tab hidden" id="tab-settings">
+    <form id="siteForm" novalidate>
+      <div class="card">
+        <span class="label">// IDENTITAS</span>
+        <label class="adm-field"><b>Nama web</b><input id="sSiteName" type="text" maxlength="24" placeholder="YUZI✦" /></label>
+        <label class="adm-field"><b>Pengumuman di beranda</b><textarea id="sAnnounce" rows="2" maxlength="200" placeholder="Kosongin buat nyembunyiin"></textarea></label>
+        <label class="adm-field"><b>Warna pengumuman</b>
+          <select id="sTone"><option value="yellow">Kuning</option><option value="pink">Pink</option><option value="blue">Biru</option></select></label>
+      </div>
+
+      <div class="card">
+        <span class="label">// FITUR DOWNLOAD</span>
+        <div id="platSwitches"></div>
+      </div>
+
+      <div class="card">
+        <span class="label">// ROLE & LIMIT</span>
+        <p class="hint">OWNER & ADMIN selalu unli. USER ikut limit default. Role tambahan (misal VIP, PREMIUM) bisa punya limit sendiri. Limit khusus per orang diatur di tab USER.</p>
+        <label class="adm-field"><b>Limit default per hari (role USER, -1 = unli)</b><input id="sDefLimit" type="number" min="-1" max="100000" value="20" inputmode="numeric" /></label>
+        <div class="adm-list" id="roleList"></div>
+        <div class="row" style="margin-top:12px"><input id="newRoleId" type="text" maxlength="20" placeholder="id role baru, misal: vip" autocapitalize="none" /><button type="button" class="btn btn-pink" id="addRoleBtn">+ ROLE</button></div>
+      </div>
+
+      <div class="card">
+        <span class="label">// MUSIK</span>
+        <label class="adm-field"><b>Upload file musik (MP3/M4A/OGG, maks 16 MB)</b><input id="sMusicFile" type="file" accept="audio/*" /></label>
+        <p class="hint" id="sMusicNow">Musik upload: ngecek…</p>
+        <div class="tool-actions"><button type="button" class="btn btn-green btn-sm" id="sMusicUp">UPLOAD</button><button type="button" class="btn btn-paper btn-sm" id="sMusicDel">HAPUS MUSIK UPLOAD</button></div>
+        <label class="adm-field"><b>Atau link file musik (https://..., dipakai kalau gak ada upload)</b><input id="sMusicUrl" type="url" placeholder="https://.../lagu.mp3" /></label>
+        <label class="adm-field"><b>Judul lagu</b><input id="sMusicTitle" type="text" maxlength="60" placeholder="opsional" /></label>
+        <div class="setting"><div><b>Putar otomatis</b><span>Nyala sendiri. Catatan: browser HP baru ngizinin bunyi pas pengunjung nyentuh/scroll layar pertama kali, jadi musik mulai di sentuhan pertama itu.</span></div><button type="button" class="switch" id="sMusicAuto" role="switch" aria-checked="false"><i></i></button></div>
+        <label class="adm-field"><b>Volume (0-100)</b><input id="sMusicVol" type="number" min="0" max="100" value="50" inputmode="numeric" /></label>
+      </div>
+
+      <div class="card">
+        <span class="label">// PREMIUM</span>
+        <p class="hint">User klik BELI PREMIUM di Profil, langsung chat WA dev (nomor di KONTAK DEV) bawa username & ID akunnya. Abis dia bayar, ganti role-nya di tab USER.</p>
+        <div class="setting"><div><b>Tampilkan tombol beli</b><span>Kartu Premium muncul di halaman Profil.</span></div><button type="button" class="switch" id="sPremOn" role="switch" aria-checked="true"><i></i></button></div>
+        <label class="adm-field"><b>Harga</b><input id="sPremPrice" type="text" maxlength="60" placeholder="Rp10.000 / bulan" /></label>
+        <label class="adm-field"><b>Role yang dikasih</b><select id="sPremRole"></select></label>
+        <label class="adm-field"><b>Keuntungan (1 baris 1 poin)</b><textarea id="sPremPerks" rows="4" placeholder="Limit 100 download/hari&#10;Antrian lebih cepat"></textarea></label>
+      </div>
+
+      <div class="card">
+        <span class="label">// KONTAK DEV</span>
+        <label class="adm-field"><b>Link TikTok</b><input id="sDevTiktok" type="url" placeholder="https://tiktok.com/@username" /></label>
+        <label class="adm-field"><b>Nomor WhatsApp (pakai 62, tanpa + / spasi)</b><input id="sDevWa" type="tel" placeholder="628xxxxxxxxxx" inputmode="numeric" /></label>
+        <label class="adm-field"><b>Nama dev (di bawah web)</b><input id="sDevName" type="text" maxlength="40" placeholder="Yuumi" /></label>
+        <div class="adm-field"><b>Foto profil dev</b>
+          <div class="dev-photo-row"><img id="sDevPhotoPrev" src="icons/avatar.jpg" alt="" class="credit-photo" />
+          <label class="btn btn-sm btn-paper">PILIH FOTO<input id="sDevPhotoFile" type="file" accept="image/*" hidden /></label>
+          <button type="button" class="btn btn-sm btn-paper" id="sDevPhotoReset">PAKAI BAWAAN</button></div>
+          <span class="hint">Otomatis dikecilin jadi 256px. Atau tempel link foto https:</span>
+          <input id="sDevPhoto" type="url" placeholder="https://…/foto.jpg" /></div>
+      </div>
+
+      <div class="card">
+        <span class="label">// FITUR (HALAMAN TOOLS)</span>
+        <p class="hint">Jatah fitur dihitung terpisah dari jatah download. Owner & admin unli. Jatah role (misal Premium) diatur di kolom "Fitur/hari" di ROLE.</p>
+        <div class="setting"><div><b>Halaman Fitur nyala</b><span>Kalau mati, cuma admin yang bisa pakai.</span></div><button type="button" class="switch" id="sToolsOn" role="switch" aria-checked="true"><i></i></button></div>
+        <label class="adm-field"><b>Jatah fitur user biasa per hari (0 = khusus Premium)</b><input id="sToolsFree" type="number" min="0" max="1000" inputmode="numeric" placeholder="5" /></label>
+        <div id="toolSwitches"></div>
+      </div>
+
+      <div class="card hidden" id="permCard">
+        <span class="label">// AKSES ADMIN (CUMA OWNER)</span>
+        <p class="hint">Atur admin lain boleh ngapain aja. Owner selalu bisa semuanya. Admin gak bisa ngangkat admin baru atau ngubah admin lain.</p>
+        <div id="permList"></div>
+        <button type="button" class="btn btn-pink" id="savePerms" style="margin-top:12px">SIMPAN AKSES</button>
+      </div>
+
+      <div class="card">
+        <span class="label">// KEAMANAN</span>
+        <div class="setting"><div><b>Wajib login buat download</b><span>Kalau mati, tamu bisa download tanpa akun (blokir jadi gak ngefek ke tamu).</span></div><button type="button" class="switch" id="sRequireLogin" role="switch" aria-checked="true"><i></i></button></div>
+        <div class="setting"><div><b>Mode maintenance</b><span>Beranda ketutup layar "lagi dibenerin".</span></div><button type="button" class="switch" id="sMaintenance" role="switch" aria-checked="false"><i></i></button></div>
+        <label class="adm-field"><b>Maks download per user per menit</b><input id="sRate" type="number" min="1" max="100" value="10" inputmode="numeric" /></label>
+      </div>
+
+      <button class="btn btn-yellow btn-block" id="saveSite" type="submit">SIMPAN SETTING</button>
+      <p class="hint mono" id="siteMeta"></p>
+    </form>
+  </section>
+
+  <p class="version mono">YUZI✦ Admin · semua aksi dicek ulang sama Firestore Rules</p>
+</main>
+
+<script src="config.js"></script>
+<script type="module" src="admin.js"></script>
+</body>
+</html>

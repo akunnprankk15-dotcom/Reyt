@@ -1,0 +1,13 @@
+{
+  "name": "yumi-netlify",
+  "private": true,
+  "description": "Dependensi buat Netlify Functions. Kalau pakai VPS, install di folder server/.",
+  "type": "commonjs",
+  "dependencies": {
+    "btch-downloader": "^6.4.0",
+    "jose": "^5.9.6",
+    "@netlify/blobs": "^8.1.0",
+    "youtubei.js": "^18.3.0",
+    "@distube/ytdl-core": "^5.2.3"
+  }
+}
